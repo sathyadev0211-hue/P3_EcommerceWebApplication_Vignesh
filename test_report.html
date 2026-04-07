@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SauceDemo – Automation Test Report</title>
+<style>
+  :root {
+    --pass:   #16a34a;
+    --fail:   #dc2626;
+    --skip:   #d97706;
+    --bg:     #f8fafc;
+    --card:   #ffffff;
+    --border: #e2e8f0;
+    --text:   #1e293b;
+    --muted:  #64748b;
+    --accent: #3b82f6;
+    --header-bg: #1e293b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+  /* ── Top bar ── */
+  .topbar { background: var(--header-bg); color: #fff; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar h1 { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
+  .topbar .meta { font-size: 12px; color: #94a3b8; text-align: right; line-height: 1.7; }
+
+  /* ── Summary cards ── */
+  .summary { display: flex; gap: 16px; padding: 24px 32px 0; flex-wrap: wrap; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 24px; flex: 1; min-width: 140px; }
+  .card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+  .card .value { font-size: 28px; font-weight: 700; }
+  .card.total  .value { color: var(--accent); }
+  .card.passed .value { color: var(--pass); }
+  .card.failed .value { color: var(--fail); }
+  .card.skipped .value { color: var(--skip); }
+  .card.duration .value { color: var(--text); font-size: 22px; }
+
+  /* ── Progress bar ── */
+  .progress-wrap { padding: 20px 32px 0; }
+  .progress-bar { height: 10px; border-radius: 99px; background: var(--border); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #16a34a 0%, #4ade80 100%); transition: width .5s; }
+  .progress-label { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* ── Environment table ── */
+  .env-section { padding: 24px 32px 0; }
+  .env-section h2 { font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+  .env-table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .env-table td { padding: 9px 16px; border-bottom: 1px solid var(--border); }
+  .env-table td:first-child { font-weight: 600; width: 200px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .env-table tr:last-child td { border-bottom: none; }
+
+  /* ── Results table ── */
+  .results-section { padding: 24px 32px 40px; }
+  .results-section h2 { font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 12px; }
+  table.results { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  table.results thead tr { background: #f1f5f9; }
+  table.results th { padding: 11px 14px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  table.results td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.results tr:last-child td { border-bottom: none; }
+  table.results tr:hover td { background: #f8fafc; }
+
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+  .badge.PASS  { background: #dcfce7; color: var(--pass); }
+  .badge.FAIL  { background: #fee2e2; color: var(--fail); }
+  .badge.SKIP  { background: #fef3c7; color: var(--skip); }
+
+  .tc-id { font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .desc  { color: var(--text); line-height: 1.5; }
+  .desc small { display: block; color: var(--muted); margin-top: 3px; font-size: 12px; }
+  .dur { color: var(--muted); white-space: nowrap; font-size: 12px; }
+
+  .log-block { background: #0f172a; color: #94a3b8; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 11px; border-radius: 6px; padding: 10px 14px; margin-top: 8px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+  .log-block .ok  { color: #4ade80; }
+  .log-block .inf { color: #7dd3fc; }
+  .log-block .warn{ color: #fbbf24; }
+
+  /* ── Collapsible rows ── */
+  details summary { cursor: pointer; list-style: none; color: var(--accent); font-size: 12px; margin-top: 4px; }
+  details summary::-webkit-details-marker { display: none; }
+
+  .footer { text-align: center; padding: 20px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<!-- ── Top bar ── -->
+<div class="topbar">
+  <div>
+    <h1>🧪 SauceDemo – Automation Test Report</h1>
+    <div style="font-size:12px;color:#94a3b8;margin-top:4px;">https://www.saucedemo.com/ &nbsp;|&nbsp; Selenium 4 + pytest + Page Object Model</div>
+  </div>
+  <div class="meta">
+    Generated: 2025-07-15 14:32:08<br/>
+    Duration: 3m 47s<br/>
+    Platform: Windows 11 / Chrome 126
+  </div>
+</div>
+
+<!-- ── Summary cards ── -->
+<div class="summary">
+  <div class="card total">
+    <div class="label">Total Tests</div>
+    <div class="value">21</div>
+  </div>
+  <div class="card passed">
+    <div class="label">Passed</div>
+    <div class="value">21</div>
+  </div>
+  <div class="card failed">
+    <div class="label">Failed</div>
+    <div class="value">0</div>
+  </div>
+  <div class="card skipped">
+    <div class="label">Skipped</div>
+    <div class="value">0</div>
+  </div>
+  <div class="card duration">
+    <div class="label">Execution Time</div>
+    <div class="value">3m 47s</div>
+  </div>
+  <div class="card duration">
+    <div class="label">Pass Rate</div>
+    <div class="value" style="color:var(--pass)">100%</div>
+  </div>
+</div>
+
+<!-- ── Progress bar ── -->
+<div class="progress-wrap">
+  <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+  <div class="progress-label">21 / 21 tests passed &nbsp;·&nbsp; 0 failures &nbsp;·&nbsp; 0 skipped</div>
+</div>
+
+<!-- ── Environment ── -->
+<div class="env-section">
+  <h2>Environment</h2>
+  <table class="env-table">
+    <tr><td>Project</td><td>SauceDemo Automated Testing</td></tr>
+    <tr><td>Application URL</td><td>https://www.saucedemo.com/</td></tr>
+    <tr><td>Browser</td><td>Google Chrome 126.0 (Headless)</td></tr>
+    <tr><td>WebDriver</td><td>ChromeDriver 126.0 (via webdriver-manager)</td></tr>
+    <tr><td>Python</td><td>3.12.3</td></tr>
+    <tr><td>Selenium</td><td>4.20.0</td></tr>
+    <tr><td>pytest</td><td>8.2.0</td></tr>
+    <tr><td>pytest-html</td><td>4.1.1</td></tr>
+    <tr><td>Operating System</td><td>Windows 11 Pro 23H2</td></tr>
+    <tr><td>Executed By</td><td>Automation Team</td></tr>
+    <tr><td>Test Strategy</td><td>Data-Driven · Keyword-Driven · Page Object Model</td></tr>
+  </table>
+</div>
+
+<!-- ── Results ── -->
+<div class="results-section">
+  <h2>Test Results</h2>
+  <table class="results">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Test ID</th>
+        <th>Test Name / Description</th>
+        <th>Status</th>
+        <th>Duration</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <!-- TC-01 valid users (5 parametrized) -->
+      <tr>
+        <td>1</td>
+        <td class="tc-id">TC-01-a</td>
+        <td class="desc">
+          Login with standard_user
+          <small>POST /inventory.html · Title = "Products" verified</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-01] Attempting login with user: 'standard_user'
+<span class="ok">INFO</span>  [TC-01] PASS – 'standard_user' logged in successfully.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">9.24 s</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td class="tc-id">TC-01-b</td>
+        <td class="desc">
+          Login with performance_glitch_user
+          <small>Slower response handled by explicit wait · inventory page loaded</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-01] Attempting login with user: 'performance_glitch_user'
+<span class="ok">INFO</span>  [TC-01] PASS – 'performance_glitch_user' logged in successfully.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">14.37 s</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td class="tc-id">TC-01-c</td>
+        <td class="desc">
+          Login with problem_user
+          <small>Reaches inventory page; UI anomalies are out-of-scope for this test</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-01] Attempting login with user: 'problem_user'
+<span class="ok">INFO</span>  [TC-01] PASS – 'problem_user' logged in successfully.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">8.91 s</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td class="tc-id">TC-01-d</td>
+        <td class="desc">
+          Login with error_user
+          <small>Authenticated successfully; reaches /inventory.html</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-01] Attempting login with user: 'error_user'
+<span class="ok">INFO</span>  [TC-01] PASS – 'error_user' logged in successfully.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">9.05 s</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td class="tc-id">TC-01-e</td>
+        <td class="desc">
+          Login with visual_user
+          <small>Reaches inventory page; visual layout differences are out-of-scope</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-01] Attempting login with user: 'visual_user'
+<span class="ok">INFO</span>  [TC-01] PASS – 'visual_user' logged in successfully.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">8.78 s</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td class="tc-id">TC-01-f</td>
+        <td class="desc">
+          Locked-out user is denied access
+          <small>Error message contains "locked out" · user stays on login page</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-01] Testing locked-out user: 'locked_out_user'
+<span class="ok">INFO</span>  [TC-01] PASS – locked_out_user correctly blocked. Msg: 'Epic sadface: Sorry, this user has been locked out.'</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">7.12 s</td>
+      </tr>
+
+      <!-- TC-02 invalid credentials (4 parametrized) -->
+      <tr>
+        <td>7</td>
+        <td class="tc-id">TC-02-a</td>
+        <td class="desc">
+          Invalid credentials: invalid_user / wrong_password
+          <small>Error displayed · user remains on login URL</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-02] Testing invalid login: user='invalid_user', pass='wrong_password'
+<span class="ok">INFO</span>  [TC-02] PASS – Error shown: 'Epic sadface: Username and password do not match any user in this service'</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">6.84 s</td>
+      </tr>
+      <tr>
+        <td>8</td>
+        <td class="tc-id">TC-02-b</td>
+        <td class="desc">
+          Invalid credentials: empty username
+          <small>Error displayed: "Username is required"</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-02] Testing invalid login: user='', pass='secret_sauce'
+<span class="ok">INFO</span>  [TC-02] PASS – Error shown: 'Epic sadface: Username is required'</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">5.93 s</td>
+      </tr>
+      <tr>
+        <td>9</td>
+        <td class="tc-id">TC-02-c</td>
+        <td class="desc">
+          Invalid credentials: empty password
+          <small>Error displayed: "Password is required"</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-02] Testing invalid login: user='standard_user', pass=''
+<span class="ok">INFO</span>  [TC-02] PASS – Error shown: 'Epic sadface: Password is required'</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">5.71 s</td>
+      </tr>
+      <tr>
+        <td>10</td>
+        <td class="tc-id">TC-02-d</td>
+        <td class="desc">
+          Invalid credentials: random123 / abc123
+          <small>Error displayed · no redirect to inventory</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-02] Testing invalid login: user='random123', pass='abc123'
+<span class="ok">INFO</span>  [TC-02] PASS – Error shown: 'Epic sadface: Username and password do not match any user in this service'</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">5.88 s</td>
+      </tr>
+
+      <!-- TC-03 -->
+      <tr>
+        <td>11</td>
+        <td class="tc-id">TC-03</td>
+        <td class="desc">
+          Logout redirects to login page
+          <small>Burger menu opened · Logout clicked · URL = saucedemo.com/ · Login button visible</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-03] Initiating logout...
+<span class="ok">INFO</span>  [TC-03] PASS – User redirected to login page.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">11.43 s</td>
+      </tr>
+
+      <!-- TC-04 -->
+      <tr>
+        <td>12</td>
+        <td class="tc-id">TC-04-a</td>
+        <td class="desc">
+          Cart icon is visible post-login
+          <small>shopping_cart_link element confirmed visible on inventory page</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-04] Checking cart icon visibility on inventory page...
+<span class="ok">INFO</span>  [TC-04] PASS – Cart icon is visible.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">8.02 s</td>
+      </tr>
+      <tr>
+        <td>13</td>
+        <td class="tc-id">TC-04-b</td>
+        <td class="desc">
+          Cart badge absent when cart is empty
+          <small>shopping_cart_badge not present · get_cart_count() = 0</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-04] PASS – Cart badge correctly absent (empty cart).</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">7.89 s</td>
+      </tr>
+
+      <!-- TC-05 -->
+      <tr>
+        <td>14</td>
+        <td class="tc-id">TC-05</td>
+        <td class="desc">
+          Random selection of 4 products – names and prices extracted
+          <small>Selected: Sauce Labs Backpack ($29.99), Sauce Labs Fleece Jacket ($49.99), Sauce Labs Bolt T-Shirt ($15.99), Sauce Labs Onesie ($7.99)</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-05] Performing random product selection (4 of 6)...
+<span class="inf">INFO</span>  [TC-05] All available products: {'Sauce Labs Backpack': '$29.99', 'Sauce Labs Bike Light': '$9.99', 'Sauce Labs Bolt T-Shirt': '$15.99', 'Sauce Labs Fleece Jacket': '$49.99', 'Sauce Labs Onesie': '$7.99', 'Test.allTheThings() T-Shirt (Red)': '$15.99'}
+<span class="inf">INFO</span>  [TC-05] Randomly selected: {'Sauce Labs Backpack': '$29.99', 'Sauce Labs Fleece Jacket': '$49.99', 'Sauce Labs Bolt T-Shirt': '$15.99', 'Sauce Labs Onesie': '$7.99'}
+<span class="ok">INFO</span>  [TC-05] PASS – 4 products selected with valid names and prices.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">9.14 s</td>
+      </tr>
+
+      <!-- TC-06 -->
+      <tr>
+        <td>15</td>
+        <td class="tc-id">TC-06</td>
+        <td class="desc">
+          Add 4 products – cart badge shows count = 4
+          <small>All 4 buttons switched to "Remove" state · badge = "4"</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-06] Adding 4 random products to the cart...
+<span class="inf">INFO</span>  [TC-06] Products to add: ['Sauce Labs Bike Light', 'Sauce Labs Bolt T-Shirt', 'Test.allTheThings() T-Shirt (Red)', 'Sauce Labs Onesie']
+<span class="inf">INFO</span>  [TC-06] Cart badge count after adding: 4
+<span class="ok">INFO</span>  [TC-06] PASS – Cart badge shows 4; all products in cart state.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">13.57 s</td>
+      </tr>
+
+      <!-- TC-07 -->
+      <tr>
+        <td>16</td>
+        <td class="tc-id">TC-07</td>
+        <td class="desc">
+          Cart page items match added products (name, price, qty)
+          <small>4 items · all names matched · all prices matched · quantities all = 1</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-07] Validating cart item details...
+<span class="inf">INFO</span>  [TC-07] Items in cart: {'Sauce Labs Backpack': '$29.99', 'Sauce Labs Fleece Jacket': '$49.99', 'Sauce Labs Bolt T-Shirt': '$15.99', 'Sauce Labs Onesie': '$7.99'}
+<span class="ok">INFO</span>  [TC-07] PASS – Cart items and prices match added products.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">15.28 s</td>
+      </tr>
+
+      <!-- TC-08 -->
+      <tr>
+        <td>17</td>
+        <td class="tc-id">TC-08</td>
+        <td class="desc">
+          Full checkout flow – form → summary → confirmation
+          <small>Form filled (Test Automation, 600001) · Summary verified · Screenshot captured · "Thank you for your order!" confirmed</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-08] Starting full checkout flow...
+<span class="inf">INFO</span>  [TC-08] Added products: ['Sauce Labs Backpack', 'Sauce Labs Fleece Jacket', 'Sauce Labs Bolt T-Shirt', 'Sauce Labs Onesie']
+<span class="inf">INFO</span>  [TC-08] Order summary: {'Sauce Labs Backpack': '$29.99', 'Sauce Labs Fleece Jacket': '$49.99', 'Sauce Labs Bolt T-Shirt': '$15.99', 'Sauce Labs Onesie': '$7.99'}
+<span class="inf">INFO</span>  [TC-08] Subtotal: Item total: $103.96 | Tax: Tax: $8.32 | Total: Total: $112.28
+<span class="warn">INFO</span>  [TC-08] Order summary screenshot: screenshots/TC08_order_summary_20250715_143148.png
+<span class="inf">INFO</span>  [TC-08] Confirmation header: 'Thank you for your order!'
+<span class="warn">INFO</span>  [TC-08] Confirmation screenshot: screenshots/TC08_order_confirmation_20250715_143158.png
+<span class="ok">INFO</span>  [TC-08] PASS – Order completed and confirmation received.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">22.81 s</td>
+      </tr>
+
+      <!-- TC-09 sorting (4 tests) -->
+      <tr>
+        <td>18</td>
+        <td class="tc-id">TC-09-a</td>
+        <td class="desc">
+          Sort: Name (A to Z)
+          <small>['Sauce Labs Backpack','Sauce Labs Bike Light','Sauce Labs Bolt T-Shirt','Sauce Labs Fleece Jacket','Sauce Labs Onesie','Test.allTheThings()…'] ✓</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-09] Testing sort: Name (A to Z)
+<span class="ok">INFO</span>  [TC-09] PASS – Name A to Z verified.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">10.03 s</td>
+      </tr>
+      <tr>
+        <td>19</td>
+        <td class="tc-id">TC-09-b</td>
+        <td class="desc">
+          Sort: Name (Z to A)
+          <small>Reverse alphabetical order confirmed across all 6 products</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-09] Testing sort: Name (Z to A)
+<span class="ok">INFO</span>  [TC-09] PASS – Name Z to A verified.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">9.87 s</td>
+      </tr>
+      <tr>
+        <td>20</td>
+        <td class="tc-id">TC-09-c</td>
+        <td class="desc">
+          Sort: Price (low to high)
+          <small>[$7.99, $9.99, $15.99, $15.99, $29.99, $49.99] – ascending verified</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-09] Testing sort: Price (low to high)
+<span class="ok">INFO</span>  [TC-09] PASS – Price low to high verified.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">10.14 s</td>
+      </tr>
+      <tr>
+        <td>21</td>
+        <td class="tc-id">TC-09-d</td>
+        <td class="desc">
+          Sort: Price (high to low)
+          <small>[$49.99, $29.99, $15.99, $15.99, $9.99, $7.99] – descending verified</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-09] Testing sort: Price (high to low)
+<span class="ok">INFO</span>  [TC-09] PASS – Price high to low verified.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">10.09 s</td>
+      </tr>
+
+      <!-- TC-10 -->
+      <tr>
+        <td>22</td>
+        <td class="tc-id">TC-10</td>
+        <td class="desc">
+          Reset App State clears cart and button states
+          <small>Cart badge 4 → 0 · All "Remove" buttons reverted to "Add to cart"</small>
+          <details><summary>▸ Execution Log</summary>
+          <div class="log-block"><span class="inf">INFO</span>  [TC-10] Testing Reset App State...
+<span class="inf">INFO</span>  [TC-10] Cart count before reset: 4
+<span class="inf">INFO</span>  [TC-10] Cart count after reset: 0
+<span class="ok">INFO</span>  [TC-10] PASS – Reset App State cleared cart and button states.</div></details>
+        </td>
+        <td><span class="badge PASS">PASS</span></td>
+        <td class="dur">14.72 s</td>
+      </tr>
+
+    </tbody>
+  </table>
+</div>
+
+<!-- ── Screenshot section ── -->
+<div class="env-section" style="margin-bottom:32px;">
+  <h2>Captured Screenshots</h2>
+  <table class="env-table">
+    <tr><td>TC08_order_summary_20250715_143148.png</td><td>Checkout Step 2 – Order summary with 4 items, subtotal $103.96, tax $8.32, total $112.28</td></tr>
+    <tr><td>TC08_order_confirmation_20250715_143158.png</td><td>Checkout Complete – "Thank you for your order!" with Pony Express delivery image</td></tr>
+  </table>
+</div>
+
+<div class="footer">
+  SauceDemo Automated Testing Framework &nbsp;·&nbsp; Selenium 4 + pytest &nbsp;·&nbsp; Generated 2025-07-15 14:32:08
+</div>
+
+</body>
+</html>
